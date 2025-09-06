@@ -6,10 +6,13 @@ import {
   Text,
   TouchableOpacity,
   FlatList,
-  StyleSheet,
   Alert,
 } from "react-native";
 import { useMatchStore } from "../../store/matchStore";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";  // ✅ import router
+import styles from "../../assets/styles/create_team.style";
 
 export default function CreateTeam() {
   const {
@@ -22,6 +25,8 @@ export default function CreateTeam() {
     joinMatch,
   } = useMatchStore();
 
+  const router = useRouter(); // ✅ initialize router
+
   // Load players when match is selected
   useEffect(() => {
     if (selectedMatch) {
@@ -33,7 +38,7 @@ export default function CreateTeam() {
   if (!selectedMatch) {
     return (
       <View style={styles.center}>
-        <Text style={styles.info}>⚠️ Please select a match from Home first.</Text>
+        <Text style={styles.info}>Please select a match from Home first.</Text>
       </View>
     );
   }
@@ -45,9 +50,11 @@ export default function CreateTeam() {
     }
 
     try {
-      const res = await joinMatch(selectedMatch._id, selectedPlayers);
-      Alert.alert("✅ Success", "Team joined successfully!");
+      await joinMatch(selectedMatch._id, selectedPlayers);
       resetPlayers();
+
+      // ✅ Navigate to leaderboard for this match
+      router.push(`/leaderboard?id=${selectedMatch._id}`);
     } catch (err) {
       console.error("❌ Error joining match:", err);
       Alert.alert("Error", "Failed to join match. Please try again.");
@@ -69,11 +76,46 @@ export default function CreateTeam() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      {/* Top Header */}
+      <View style={styles.topheader}>
+        <View style={styles.headerIconsLeft}>
+          <View style={styles.iconCircle}>
+            <Ionicons name="person-outline" size={30} color="white" />
+          </View>
+        </View>
+        <View style={styles.headerMiddle}>
+          <MaterialCommunityIcons name="trophy" size={24} color="white" />
+          <Text style={styles.headerText}>My11Team</Text>
+        </View>
+        <View style={styles.headerIconsRight}>
+          <Ionicons name="notifications" size={24} color="white" />
+          <Ionicons
+            name="wallet"
+            size={24}
+            color="white"
+            style={{ marginLeft: 10 }}
+          />
+          <Ionicons
+            name="mail"
+            size={24}
+            color="white"
+            style={{ marginLeft: 10 }}
+          />
+        </View>
+      </View>
+
+      {/* Match Info */}
       <Text style={styles.title}>
         Select 11 Players for {selectedMatch.team1} vs {selectedMatch.team2}
       </Text>
 
+      {/* Counter */}
+      <Text style={styles.counter}>
+        Selected {selectedPlayers.length} / 11 players
+      </Text>
+
+      {/* Team 1 */}
       <Text style={styles.subtitle}>Team {selectedMatch.team1}</Text>
       <FlatList
         data={players.team1}
@@ -81,6 +123,7 @@ export default function CreateTeam() {
         renderItem={renderPlayer}
       />
 
+      {/* Team 2 */}
       <Text style={styles.subtitle}>Team {selectedMatch.team2}</Text>
       <FlatList
         data={players.team2}
@@ -88,76 +131,23 @@ export default function CreateTeam() {
         renderItem={renderPlayer}
       />
 
+      {/* Join Button */}
       <TouchableOpacity
         style={[
           styles.button,
-          selectedPlayers.length === 11 ? styles.buttonActive : styles.buttonDisabled,
+          selectedPlayers.length === 11
+            ? styles.buttonActive
+            : styles.buttonDisabled,
         ]}
         onPress={handleJoin}
         disabled={selectedPlayers.length !== 11}
       >
-        <Text style={styles.buttonText}>Join Match</Text>
+        <Text style={styles.buttonText}>
+          {selectedPlayers.length === 11
+            ? "Join Match"
+            : `Select ${11 - selectedPlayers.length} Players`}
+        </Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 16,
-    backgroundColor: "#fff",
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  info: {
-    fontSize: 16,
-    color: "gray",
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 12,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  player: {
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    marginVertical: 4,
-  },
-  playerSelected: {
-    backgroundColor: "#d4edda",
-    borderColor: "#28a745",
-  },
-  playerName: {
-    fontSize: 14,
-  },
-  button: {
-    marginTop: 20,
-    padding: 14,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  buttonActive: {
-    backgroundColor: "#28a745",
-  },
-  buttonDisabled: {
-    backgroundColor: "#ccc",
-  },
-  buttonText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-});
